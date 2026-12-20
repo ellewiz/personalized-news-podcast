@@ -14,62 +14,71 @@ from .models import ScriptSegment
 BROADCAST_TZ = ZoneInfo("America/New_York")
 
 CATEGORY_LABELS = {
-    "nj_politics": "New Jersey Politics",
+    "nj_politics": "Local News",
     "markets": "Markets",
-    "soccer_world_cup": "Soccer and the World Cup",
     "tech_ai": "Tech and AI",
-    "nfl": "the NFL",
-    "nwsl": "the NWSL",
-    "wnba": "the WNBA",
+    "womens_news": "Women's News",
+    "philly_sports": "Philly Sports and the NFL",
     "womens_sports": "Women's Sports",
 }
 
 # Human-readable transcript headers for the non-category segments too.
 SEGMENT_LABELS = {"tier1": "Top Headlines", "weather": "Weather", **CATEGORY_LABELS}
 
-# Segment order: NJ politics right after Tier 1, then markets, then tech/AI,
-# then all sports grouped together, with the catch-all women's sports segment
-# last so it only picks up what the dedicated sports segments don't cover.
+# Segment order: local news (NJ, Bucks County, Philadelphia) right after Tier 1,
+# then markets, then tech/AI, then women's news, then sports: Philly sports
+# (football first) and then all women's sports in one segment. Weather closes
+# the episode after these (added separately in run()).
 CATEGORY_ORDER = [
-    "nj_politics", "markets", "tech_ai", "soccer_world_cup", "nfl", "nwsl", "wnba",
-    "womens_sports",
+    "nj_politics", "markets", "tech_ai", "womens_news", "philly_sports", "womens_sports",
 ]
 
 # Optional per-category listener preferences, folded into the script prompt.
 CATEGORY_PREFERENCES = {
     "nj_politics": (
-        "Cover New Jersey state and local political news — the governor's office, the "
-        "state legislature, statewide elections, and major state policy fights. This "
-        "listener lives in Ewing, Mercer County, and is represented by NJ's 12th "
-        "congressional district — prioritize stories touching Ewing, Mercer County, "
-        "Trenton, or NJ-12 specifically. She's light on local news generally and wants "
-        "to hear more of it, not less — lean toward including local/regional detail "
-        "rather than trimming it, and don't skip a story just because it's municipal- "
-        "or county-level. Statewide news matters too, covered with less priority than "
-        "the local angle above. Be precise about which level of government is actually "
-        "involved. The Governor's office and the state legislature are New Jersey state "
-        "government; members of Congress (e.g. Rep. LaMonica McIver) and federal "
-        "agencies are the federal government, which the state legislature has no "
-        "authority over. Don't attribute a federal-jurisdiction matter (e.g. defense "
-        "contracting, military procurement policy, anything Congress or a federal "
-        "agency actually controls) to 'the legislature' or 'lawmakers' without saying "
-        "it's Congress or the federal government, if that's what the source material "
-        "actually describes — a vague 'lawmakers' framing hides which body has "
-        "jurisdiction and can misattribute a federal story to the state legislature. "
-        "IMPORTANT: an item coming from an NJ-branded outlet (New Jersey Monitor, NJ "
-        "Spotlight News, The Trenton Post) does NOT mean the story itself is about New "
-        "Jersey government — these outlets also cover national and federal policy "
-        "stories for their readers with no NJ-specific angle at all (e.g. a national "
-        "defense-policy or NDAA story with no New Jersey legislator or agency involved). "
-        "Judge what a story is about from its actual content, never from which feed it "
-        "arrived on. If a story has no genuine NJ state, local, or NJ-delegation "
-        "connection, either skip it or report it as the national/federal story it is — "
-        "don't manufacture a Trenton or state-legislature connection that isn't really "
-        "there. When you do report it as national/federal news, just state the facts; "
-        "don't add a sentence pointing out that the story has no New Jersey angle or "
-        "connection (e.g. no 'with no specific New Jersey angle attached to it' or "
-        "similar) — that's still narrating your own editorial reasoning out loud, which "
-        "the writing-style rules below already forbid."
+        "This is the local news segment, covering New Jersey, Bucks County, and "
+        "Philadelphia. A story qualifies if it has a real New Jersey, Bucks County, or "
+        "Philadelphia connection. Lead with government and politics: the governor's "
+        "office, the state legislature, Harrisburg and the Pa. General Assembly, "
+        "Philadelphia City Council and the mayor's office, statewide and local "
+        "elections, county and municipal government, state policy fights, the members "
+        "of Congress from these areas and what they are doing, and federal actions that "
+        "land on a place or person here (e.g. a federal facility planned for a New "
+        "Jersey town, a federal case against a local official). All of that belongs "
+        "here and needs no explanation or caveat. After that, include other notable "
+        "local news: public safety, transit, schools, development, courts, and "
+        "community stories. Several of the outlets run a lot of non-political items, "
+        "so keep those to a few of the most notable ones and don't let them crowd out "
+        "government and politics. Cover at most about 10 stories in total, however "
+        "many items come in, and choose the most significant, with the Ewing, Mercer "
+        "County, Trenton, and NJ-12 stories first, so the segment stays short enough "
+        "to be read aloud in full. This listener lives in Ewing, Mercer County, and is "
+        "represented by NJ's 12th congressional district — prioritize stories touching "
+        "Ewing, Mercer County, Trenton, or NJ-12 specifically. She's light on local "
+        "news generally and wants to hear more of it, not less — lean toward including "
+        "local/regional detail rather than trimming it, and don't skip a story just "
+        "because it's municipal- or county-level. Name the body that acted accurately: "
+        "say 'Congress' or the federal agency when it's federal; 'the Legislature' or "
+        "'state lawmakers' only when it's Trenton; 'Harrisburg' or 'the Pa. General "
+        "Assembly' for Pennsylvania state government; and 'Philadelphia City Council' "
+        "for the city. That is the whole of it — get the name right in the sentence "
+        "where you report the action, and never add a sentence contrasting federal "
+        "with state, or saying which level of government a story does or doesn't "
+        "involve. An item from a regional outlet (New Jersey Monitor, NJ Spotlight "
+        "News, The Trenton Post, InsiderNJ, WHYY, PhillyVoice, and the like) is not "
+        "automatically a local story — these outlets also run national wire stories. "
+        "If a story has no New Jersey, Bucks County, or Philadelphia person, place, or "
+        "delegation member in it, leave it out silently. Don't invent a local "
+        "connection, and don't say that one is missing."
+    ),
+    "womens_news": (
+        "Cover news about women's rights, health and reproductive health, politics and "
+        "elections, work and pay, and policy and law as they affect women. Skip sports "
+        "entirely — the Women's Sports segment handles those, including multi-league "
+        "business stories, so leave out any sports item even if it comes "
+        "from these outlets. Only include stories that are genuinely notable. If "
+        "nothing qualifies, keep the segment to a sentence or two. Don't explain why "
+        "coverage is limited or narrate the absence of a story."
     ),
     "markets": (
         "Cover ONLY the 2 biggest stories, 3 at most — do not try to cover everything "
@@ -98,58 +107,51 @@ CATEGORY_PREFERENCES = {
         "pre-market, or futures trading — don't imply it happened in a session that had "
         "already ended before the news broke."
     ),
-    "nfl": (
-        "Prioritize major headlines and storylines about the Philadelphia Eagles "
-        "specifically. Skip betting lines, odds, or prop bets entirely — not of interest. "
+    "philly_sports": (
+        "This is the sports segment for a Philadelphia fan. Cover whatever is in season "
+        "or making major news, in this order. Football first, when it's in season or has "
+        "a major story: the Philadelphia Eagles, then the rest of the NFC East (Dallas "
+        "Cowboys, New York Giants, Washington Commanders), then significant stories from "
+        "elsewhere in the NFC, then the most notable league-wide NFL news. Then the other "
+        "Philadelphia teams: the Sixers, Flyers, Phillies, and Union, then Villanova "
+        "men's and women's basketball. The listener tracks Villanova, so always report "
+        "its latest game results (with the final score) and notable news for both "
+        "teams, saying 'Villanova's men's team' or 'Villanova's women's team' every "
+        "time. Other Philadelphia college teams only when they make real news. Give in-season teams their results and "
+        "the stories that matter; for an off-season team, only include a major story "
+        "(a big trade or signing, a manager or coach change, a serious injury, a labor "
+        "dispute). Outside the NFC East, keep NFL coverage to a few genuinely significant "
+        "items (a playoff race shift, a major injury to a star, a coaching firing), not a "
+        "rundown of every team's injury report. Skip men's soccer outside the Union "
+        "entirely. Skip betting lines, odds, prop bets, and sportsbook promotions "
+        "entirely — not of interest. Whenever you report a game's result, give the final "
+        "score if the items have it. "
+        "Make clear whether each story is men's or women's sports whenever the team or "
+        "league name doesn't already make it obvious — always for college sports (say "
+        "'Villanova's men's basketball team,' not just 'Villanova'), soccer, and "
+        "national teams. "
         "Eagles roles to get right: Sean Mannion is the offensive coordinator, not a "
         "quarterback. Tanner McKee is the backup quarterback behind Jalen Hurts."
     ),
-    "soccer_world_cup": (
-        "Prioritize stories specifically about the US Men's National Team (USMNT) and "
-        "men's Olympic soccer. Only mention general club football (Premier League "
-        "transfers, etc.) if there's genuinely nothing USMNT- or Olympics-related to "
-        "cover that day, and keep any such mention brief — this listener doesn't follow "
-        "club football closely. Exception: during an active FIFA World Cup tournament "
-        "window, broaden coverage to the tournament generally, not just USMNT games. "
-        "This segment is men's soccer only — do not include women's national team, "
-        "NWSL, or other women's soccer content here, that's covered in the NWSL segment. "
-        "Do not explain why coverage is limited or why club football is being skipped — "
-        "no sentences like 'so for now this is the extent of the news,' 'we'll leave it "
-        "there for today,' or 'none of that involves American internationals.' Just "
-        "report what's actually there and stop; don't narrate the absence of a story."
-    ),
-    "nwsl": (
-        "Only cover actual National Women's Soccer League (NWSL) games, players, and "
-        "league news in this segment. If the items below are about a different sport "
-        "entirely (tennis, WNBA, etc.), skip those items completely — don't mention them "
-        "here. The WNBA already has its own dedicated segment, so anything WNBA-specific "
-        "belongs there, not here."
-    ),
-    "wnba": (
-        "Only cover WNBA games, players, coaches, and league news in this segment. The "
-        "feeds for this segment are general women's-sports outlets, so many items will "
-        "be about other sports (NWSL and other women's soccer, tennis, MMA, etc.). Skip "
-        "those items completely — don't mention them here. NWSL and women's soccer have "
-        "their own dedicated segment earlier in the episode, so don't repeat any of it. "
-        "If nothing WNBA-related came in, keep this segment very short rather than "
-        "filling it with other sports. Notable stories from other women's sports have "
-        "their own segment right after this one, so leave them out here."
-    ),
     "womens_sports": (
-        "This is the catch-all segment for notable women's sports stories that don't "
-        "belong in the dedicated segments: tennis, golf, track and field, gymnastics, "
-        "MMA, college and Olympic sports, and women's soccer outside the NWSL (Women's "
-        "Super League, Liga F, the women's national teams, etc.). Skip anything about "
-        "the NWSL or the WNBA completely — each has its own segment earlier in the "
-        "episode, so don't repeat it, even if it's the biggest story in the items. "
-        "Skip men's sports too. Only include stories that are genuinely notable: a "
-        "title or major result, a record, a significant signing or injury, or league- "
-        "or sport-level news. Leave out routine results and minor roundups. Cover at "
-        "most a handful of stories, and if nothing qualifies, keep the segment to a "
-        "sentence or two. Whenever you report a game's result, state the final score "
-        "if it appears anywhere in the items (e.g. college basketball and other team "
-        "sports), not just who won. If the items don't give a score, don't invent "
-        "one; just report the result."
+        "This is the one segment for all women's sports. Lead with the NWSL, the WNBA "
+        "(including Unrivaled and other pro basketball), and the U.S. women's national "
+        "soccer team, then other notable women's sports: college basketball and "
+        "volleyball, tennis, golf, track and field, gymnastics, MMA, Olympic sports, and "
+        "women's soccer abroad (Women's Super League, Liga F, the Women's Champions "
+        "League). Stories about women's sports as a whole or several leagues at once (a "
+        "sponsorship or viewership study, a multi-league business story) belong here too. "
+        "Skip men's sports entirely. A player turning up at a non-sports event (a "
+        "celebrity appearance, a red carpet) is not sports news — skip it. Only include "
+        "stories that are genuinely notable: a title or major result, a record, a "
+        "significant signing, trade, coaching change, or injury, or league- or sport-"
+        "level news. Leave out routine results and minor roundups. Move from one sport "
+        "to the next without announcing which leagues had nothing today. Whenever you "
+        "report a game's result, state the final score if it appears anywhere in the "
+        "items, not just who won. If the items don't give a score, don't invent one; "
+        "just report the result. Where a sport or event could be either men's or "
+        "women's by name (college basketball, the Champions League, a national team), "
+        "say 'women's' on first mention so the listener isn't left guessing."
     ),
 }
 
@@ -158,7 +160,7 @@ PAUSE_MS = 900
 # Episodes older than this are dropped from the feed and their audio deleted, to
 # keep the GitHub Pages repo from growing without bound. Transcripts (small
 # text files) are kept.
-EPISODE_RETENTION_DAYS = 30
+EPISODE_RETENTION_DAYS = 14
 
 
 def prune_old_episodes(app_state: dict, today) -> int:
@@ -183,6 +185,10 @@ def prune_old_episodes(app_state: dict, today) -> int:
     if pruned:
         _log(f"Pruned {pruned} episode(s) older than {EPISODE_RETENTION_DAYS} days.")
     return pruned
+
+
+def _feed_urls(feeds: dict, category: str) -> set[str]:
+    return {source["url"] for source in feeds.get("tier2", {}).get(category, [])}
 
 
 def _log(message: str) -> None:
@@ -264,8 +270,17 @@ def run() -> Path:
     # already used this episode gives each subsequent segment enough awareness to
     # vary its own, without a separate full-episode editing pass.
     used_openers: list[str] = []
+    # Scripts already written this run, by category — a later category that
+    # shares a feed with an earlier one is shown that text so it doesn't air
+    # the same story again (see build_tier2_segment).
+    written: dict[str, str] = {}
     for category in CATEGORY_ORDER:
         items = tier2_items.get(category, [])
+        already_covered = [
+            text
+            for earlier, text in written.items()
+            if _feed_urls(feeds, earlier) & _feed_urls(feeds, category)
+        ]
         _log(f"  {category}...")
         category_voice = voices["tier2"][category]
         try:
@@ -278,9 +293,11 @@ def run() -> Path:
                 broadcast_time,
                 preferences=CATEGORY_PREFERENCES.get(category, ""),
                 avoid_openers=used_openers,
+                already_covered=already_covered,
             )
-            if items:
+            if items and not segment.text.startswith("Quiet news window"):
                 used_openers.append(script.first_sentence(segment.text))
+                written[category] = segment.text
         except Exception as exc:
             _log(f"  {category} script generation failed ({exc}) — using a placeholder")
             segment = ScriptSegment(
@@ -292,9 +309,9 @@ def run() -> Path:
         segments.append(segment)
     _log("Scripts done.")
 
-    _log("Fetching weather forecast (National Weather Service, no API key)...")
+    _log("Fetching weather forecast (National Weather Service, Open-Meteo fallback, no API key)...")
     try:
-        forecast = weather.fetch_forecast(config.WEATHER_LAT, config.WEATHER_LON)
+        forecast = weather.fetch_forecast(config.WEATHER_LAT, config.WEATHER_LON, log=_log)
         weather_voice = voices["weather"]
         segments.append(
             script.build_weather_segment(

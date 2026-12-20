@@ -25,7 +25,7 @@ _MAX_SSML_BYTES = 4900
 SPEAKING_RATE = 0.93
 
 
-def _fit_ssml(text: str) -> str:
+def _fit_ssml(text: str, paragraph_break_ms: int = pronunciation.PARAGRAPH_BREAK_MS) -> str:
     """Build SSML for text, dropping whole trailing paragraphs (each one a
     distinct story, per pronunciation.to_ssml's blank-line splitting) until
     it fits under Google's request-size limit — a busy news day with no
@@ -43,7 +43,7 @@ def _fit_ssml(text: str) -> str:
     paragraphs = [p.strip() for p in re.split(r"\n\s*\n", text.strip()) if p.strip()]
     original_count = len(paragraphs)
     while paragraphs:
-        ssml = pronunciation.to_ssml("\n\n".join(paragraphs))
+        ssml = pronunciation.to_ssml("\n\n".join(paragraphs), paragraph_break_ms)
         if len(ssml.encode("utf-8")) <= _MAX_SSML_BYTES:
             if len(paragraphs) < original_count:
                 dropped = original_count - len(paragraphs)
@@ -62,11 +62,16 @@ def synthesize_segment(segment: ScriptSegment, out_path: Path) -> Path:
     if not config.GOOGLE_TTS_API_KEY:
         raise RuntimeError("GOOGLE_TTS_API_KEY is not set")
 
+    paragraph_break_ms = (
+        pronunciation.TIER1_PARAGRAPH_BREAK_MS
+        if segment.segment_key == "tier1"
+        else pronunciation.PARAGRAPH_BREAK_MS
+    )
     response = requests.post(
         GOOGLE_TTS_URL,
         headers={"X-Goog-Api-Key": config.GOOGLE_TTS_API_KEY},
         json={
-            "input": {"ssml": _fit_ssml(segment.text)},
+            "input": {"ssml": _fit_ssml(segment.text, paragraph_break_ms)},
             "voice": {
                 "languageCode": segment.language_code,
                 "name": segment.voice_name,

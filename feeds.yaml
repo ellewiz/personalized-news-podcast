@@ -36,20 +36,36 @@ tier2:
     # lives (Ewing) — added specifically for local depth, not just statewide news.
     - name: The Trenton Post
       url: https://thetrentonpost.com/feed/
+    # Added 2026-11-16 for more NJ, Bucks County and Philadelphia local news.
+    # All checked loading without a login with recent items. PhillyVoice
+    # (~50 items per fetch) and WHYY (~20) run many non-political stories —
+    # watch for them flooding the segment.
+    - name: InsiderNJ
+      url: https://insidernj.com/feed/
+    - name: Jersey Vindicator
+      url: https://jerseyvindicator.org/feed/
+    - name: Planet Princeton
+      url: https://www.planetprinceton.com/feed/
+    - name: Bucks County Beacon
+      url: https://buckscountybeacon.com/feed/
+    - name: Billy Penn (WHYY)
+      url: https://billypenn.com/feed/
+    - name: WHYY News
+      url: https://whyy.org/feed/
+    - name: PhillyVoice
+      url: https://www.phillyvoice.com/feed/
+  # Added 2026-11-16. General women's news (not sports — those have their own
+  # segments). Checked loading without a login.
+  womens_news:
+    - name: The 19th
+      url: https://19thnews.org/feed/
+    - name: Ms. Magazine
+      url: https://msmagazine.com/feed/
+    - name: Rewire News Group
+      url: https://rewirenewsgroup.com/feed/
   markets:
     - name: Bloomberg Markets
       url: https://feeds.bloomberg.com/markets/news.rss
-  soccer_world_cup:
-    - name: BBC Sport — Football
-      url: https://feeds.bbci.co.uk/sport/football/rss.xml
-    - name: ESPN Soccer
-      url: https://www.espn.com/espn/rss/soccer/news
-    # EXPERIMENTAL / UNVERIFIED: found via web search only, could not be fetched
-    # and confirmed live in this environment (network egress was blocked). A
-    # dedicated USMNT fan-news site — confirmed producing real USMNT content
-    # (cited by name in the 2026-08-26 episode).
-    - name: Chasing A Cup — USMNT
-      url: https://chasingacup.com/feed/
   tech_ai:
     - name: Daring Fireball
       url: https://daringfireball.net/feeds/main
@@ -59,31 +75,53 @@ tier2:
       url: https://www.theverge.com/rss/index.xml
     - name: Ars Technica
       url: https://feeds.arstechnica.com/arstechnica/index
-  nfl:
+    # Added 2026-11-16 for broader tech coverage, chosen at the outlet level:
+    # tech outside the US/Europe, Black tech, African tech, Indian tech policy.
+    - name: Rest of World
+      url: https://restofworld.org/feed/
+    - name: AfroTech
+      url: https://afrotech.com/rss.xml
+    - name: TechCabal
+      url: https://techcabal.com/feed/
+    - name: MediaNama
+      url: https://www.medianama.com/feed/
+  # Merged 2026-12-20 from the old nfl segment: one Philly sports segment,
+  # football first (Eagles > NFC East > NFC > league), then whatever other Philly
+  # teams are in season or making major news. Men's soccer was dropped entirely
+  # at the listener's request (the Union still count as a Philly team).
+  philly_sports:
     - name: ESPN NFL News
       url: https://www.espn.com/espn/rss/nfl/news
     - name: Bleeding Green Nation (Philadelphia Eagles)
       url: https://www.bleedinggreennation.com/rss/index.xml
     - name: Pro Football Talk
       url: https://profootballtalk.nbcsports.com/feed/
-  nwsl:
+    # Checked 2026-12-20: loads without a login, covers Eagles, Sixers, Flyers,
+    # Phillies, and Union. Crossing Broad was also checked but its feed is
+    # mostly sportsbook promo posts, so it was left out.
+    - name: PhillyVoice Sports
+      url: https://www.phillyvoice.com/feed/section/sports/
+    - name: Liberty Ballers (Philadelphia 76ers)
+      url: https://www.libertyballers.com/rss/index.xml
+    - name: The Good Phight (Philadelphia Phillies)
+      url: https://www.thegoodphight.com/rss/index.xml
+    # Added 2026-12-20: Villanova is the one college program the listener
+    # tracks, men's and women's. Official athletics feeds, checked loading
+    # without a login; game recaps carry final scores.
+    - name: Villanova Men's Basketball
+      url: https://villanova.com/rss?path=mbball
+    - name: Villanova Women's Basketball
+      url: https://villanova.com/rss?path=wbball
+  # Merged 2026-12-20 from the old nwsl, wnba, and womens_sports segments, so a
+  # quiet league no longer gets its own "nothing to report" line.
+  womens_sports:
     - name: Just Women's Sports
       url: https://justwomenssports.com/feed/
     - name: The Gist — Daily Sports
       url: https://www.thegistsports.com/rss-daily-sports.xml
     - name: The Equalizer
       url: https://equalizersoccer.com/feed/
-  wnba:
-    - name: Just Women's Sports
-      url: https://justwomenssports.com/feed/
-    - name: The Gist — Daily Sports
-      url: https://www.thegistsports.com/rss-daily-sports.xml
     - name: The Next — WNBA
       url: https://thenexthoops.com/category/wnba/feed/
     - name: ESPN WNBA
       url: https://www.espn.com/espn/rss/wnba/news
-  womens_sports:
-    - name: Just Women's Sports
-      url: https://justwomenssports.com/feed/
-    - name: The Gist — Daily Sports
-      url: https://www.thegistsports.com/rss-daily-sports.xml

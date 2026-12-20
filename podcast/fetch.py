@@ -1,5 +1,8 @@
 import calendar
+import re
 from datetime import datetime, timedelta, timezone
+
+from html import unescape
 
 import feedparser
 
@@ -15,6 +18,34 @@ def _entry_datetime(entry) -> datetime | None:
     # conversion (mktime assumes the input is LOCAL time, which silently
     # skews every timestamp by the machine's UTC offset).
     return datetime.fromtimestamp(calendar.timegm(parsed), tz=timezone.utc)
+
+
+_TAG_RE = re.compile(r"<[^>]+>")
+_WHITESPACE_RE = re.compile(r"\s+")
+
+# Most feeds give a one-line summary (~100-250 characters), which is why a
+# story could air as a single sentence with no who/how/what-next. Some also
+# carry the article body; when they do, pass along this much of it so the
+# script has real detail to work with, without sending whole 10,000-character
+# articles for every item.
+MAX_ITEM_TEXT_CHARS = 1200
+
+
+def _clean_html(html: str) -> str:
+    return _WHITESPACE_RE.sub(" ", unescape(_TAG_RE.sub(" ", html or ""))).strip()
+
+
+def _entry_text(entry) -> str:
+    """The most detailed text the feed offers for an entry, as plain text: the
+    article body if the feed includes one, otherwise the summary."""
+    text = _clean_html(entry.get("summary", ""))
+    for content in entry.get("content") or []:
+        body = _clean_html(content.get("value", ""))
+        if len(body) > len(text):
+            text = body
+    if len(text) > MAX_ITEM_TEXT_CHARS:
+        text = text[:MAX_ITEM_TEXT_CHARS].rsplit(" ", 1)[0] + "…"
+    return text
 
 
 def _entry_guid(entry) -> str:
@@ -48,7 +79,7 @@ def fetch_source(source: dict, segment_key: str, cutoff: datetime) -> list[FeedI
                 FeedItem(
                     guid=_entry_guid(entry),
                     title=entry.get("title", "").strip(),
-                    summary=entry.get("summary", "").strip(),
+                    summary=_entry_text(entry),
                     link=entry.get("link", ""),
                     published=published,
                     source_name=source["name"],

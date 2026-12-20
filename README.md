@@ -39,21 +39,27 @@ Every weekday morning, without anyone touching a keyboard:
 
 Two tiers per episode:
 
-### Tier 1 — Brief awareness (target: well under a minute)
+### Tier 1 — Brief awareness (target: about a minute and a half)
 
 - Pulled from nine general-news feeds (PBS NewsHour, UPI Top News, BBC
   World News, NBC News, Vox World, France 24, Radio Free Europe/Radio
   Liberty, ProPublica, The Atlantic Politics — see
   [`feeds.yaml`](./feeds.yaml))
-- A handful of sentences covering the top headlines
+- The top 4 or 5 stories, a few sentences each, with a longer pause between
+  stories than the deep-dive segments use
 - Goal: "aware, not drowning" — never stacks multiple articles about the
   same single story
 
 ### Tier 2 — Deep dive (the bulk of the episode)
 
-Segment order, straight after Tier 1: **New Jersey Politics**, **Markets**,
-**Tech & AI**, then all sports grouped together — **Soccer/World Cup, NFL,
-NWSL, WNBA, Women's Sports**.
+Segment order, straight after Tier 1: **Local News** (New Jersey, Bucks
+County, Philadelphia; the `nj_politics` key), **Markets**, **Tech & AI**,
+**Women's News**, then sports — **Philly Sports and the NFL** (Eagles, then
+the NFC East, then the NFC, then the league, then whichever other Philly
+teams are in season or in the news) and one combined **Women's Sports**
+segment (NWSL, WNBA, and everything else). **Weather** closes the episode;
+if the National Weather Service fails after three tries it falls back to
+Open-Meteo. Men's soccer was dropped on 2026-12-20 at the listener's request.
 
 - Each category pulls from its own feed(s) (see [`feeds.yaml`](./feeds.yaml))
 - Depth scales with how much actually happened — a quiet window for a
@@ -247,7 +253,7 @@ quietly; if Home Assistant can't be reached it skips and sends the failure
 alert. `FORCE_RUN=1 scripts/publish.sh` bypasses the check for manual runs.
 See `scripts/office_check.py`.
 
-**Cloudflare R2 audio storage (optional).** Episodes older than 30 days are
+**Cloudflare R2 audio storage (optional).** Episodes older than 14 days are
 pruned automatically, but their mp3s would still live in git history forever.
 Set the five `R2_*` values in `.env` (see `.env.example`) and new episodes'
 audio is uploaded to an R2 bucket instead of being committed; the feed points
@@ -757,7 +763,7 @@ case.
 
 NWSL and WNBA each now have a dedicated feed (The Equalizer, and The Next, along with ESPN WNBA respectively) alongside the two shared general women's-sports sources (Just Women's Sports, The Gist).
 
-New Jersey Politics has three experimental/unverified sources (New Jersey Monitor, NJ Spotlight News, and The Trenton Post for hyperlocal Mercer County/Trenton coverage) — found via web search, not yet confirmed fetching live in this environment.
+Local News (the `nj_politics` segment) has three experimental/unverified sources (New Jersey Monitor, NJ Spotlight News, and The Trenton Post for hyperlocal Mercer County/Trenton coverage) — found via web search, not yet confirmed fetching live in this environment. Seven more were added 2026-11-16 (InsiderNJ, Jersey Vindicator, Planet Princeton, Bucks County Beacon, Billy Penn, WHYY News, PhillyVoice) and checked loading. Women's News (new) pulls from The 19th, Ms. Magazine and Rewire News Group. Not added: New Jersey Globe and Lower Bucks Source (bot protection blocked a second fetch), TAPinto (403), Bucks County Courier Times and the Philadelphia Inquirer (paywalled). After a few episodes, check whether PhillyVoice (~50 items per fetch) and WHYY (~20) are flooding the segment with off-topic stories.
 
 ## Possible next steps
 

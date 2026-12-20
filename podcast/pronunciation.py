@@ -10,6 +10,17 @@ from html import escape
 # ended up wrong).
 PRONUNCIATIONS = {
     "Kyiv": "Kee-ev",
+    # Ukraine's president. Ukrainian stress falls on the second syllable of the
+    # surname and the third of the first name; this is the standard English
+    # broadcast rendering (zeh-LEN-skee, voh-loh-DIH-meer). All three common
+    # transliterations of the surname are listed since the feeds mix them.
+    "Volodymyr": "Voh-loh-DIH-meer",
+    "Zelensky": "Zeh-LEN-skee",
+    "Zelenskyy": "Zeh-LEN-skee",
+    "Zelenskiy": "Zeh-LEN-skee",
+    # NFL Network's Ian Rapoport — listener correction: silent final "t",
+    # not "RAP-pop-port".
+    "Rapoport": "RAP-uh-por",
     # Google's TTS was slurring the hyphen into one word ("riskon").
     "risk-on": "risk on",
     # Eagles WR DeVonta Smith — confirmed via the PFR pronunciation guide.
@@ -36,6 +47,16 @@ PRONUNCIATIONS = {
     # "play resumes"). Only substituted when _is_resumes_verb_usage() below
     # confirms verb context — see that function's comment for why.
     "resumes": "ree-ZOOMS",
+}
+
+# Phrases pinned to an exact IPA reading via SSML <phoneme>, for heteronyms a
+# respelling can't reliably fix. "winds down" (as in "2026 winds down") was read
+# with the weather noun "wind" on 2026-12-18. Only the "down" phrases are listed:
+# "wind up" also appears in weather copy ("wind up to 11 miles per hour"), where
+# the noun reading is right.
+PHONEMES = {
+    "winds down": "waɪndz daʊn",
+    "wind down": "waɪnd daʊn",
 }
 
 # "resumes" is only forced to the verb reading when one of these subject
@@ -71,6 +92,11 @@ SPELL_OUT = {
 # gets audible breathing room instead of sounding like one breathless run-on.
 PARAGRAPH_BREAK_MS = 750
 
+# Top Headlines jumps between unrelated stories (a war, a Senate race, a building
+# collapse) with no narrative thread, so the standard gap made them sound run
+# together. Deep-dive segments stay on one beat and keep the shorter gap.
+TIER1_PARAGRAPH_BREAK_MS = 1400
+
 # Company names ending in ".AI" (Character.AI, Perplexity.ai, x.ai). The period
 # reads as a sentence boundary, so the TTS paused between the name and "AI" —
 # longer than at real sentence ends. Respelled with no period so it flows as one
@@ -80,7 +106,7 @@ PARAGRAPH_BREAK_MS = 750
 _DOT_AI = r"(?<![\w./@-])[A-Za-z][A-Za-z0-9-]*\.ai(?![\w/]|\.\w)"
 _DOT_AI_RE = re.compile(_DOT_AI, re.IGNORECASE)
 
-_ALL_WORDS = set(PRONUNCIATIONS) | set(SPELL_OUT)
+_ALL_WORDS = set(PRONUNCIATIONS) | set(SPELL_OUT) | set(PHONEMES)
 _PATTERN = (
     # Lookaround assertions instead of \b: \b requires a word/non-word transition
     # on each side, which fails for an entry like "A.J." followed by a space —
@@ -114,6 +140,10 @@ def _spoken_form(matched: str) -> str:
         name = matched[: -len(".ai")]
         return f'<sub alias="{escape(name)} ay eye">{escape(matched)}</sub>'
 
+    phoneme = next((v for k, v in PHONEMES.items() if k.lower() == matched.lower()), None)
+    if phoneme is not None:
+        return f'<phoneme alphabet="ipa" ph="{escape(phoneme)}">{escape(matched)}</phoneme>'
+
     spell = SPELL_OUT.get(matched)
     if spell is None and matched.upper() in {w.upper() for w in SPELL_OUT}:
         spell = next(v for k, v in SPELL_OUT.items() if k.lower() == matched.lower())
@@ -145,7 +175,7 @@ def _paragraph_fragment(text: str) -> str:
     return "".join(parts)
 
 
-def to_ssml(text: str) -> str:
+def to_ssml(text: str, paragraph_break_ms: int = PARAGRAPH_BREAK_MS) -> str:
     """Build SSML for text, substituting known tricky pronunciations and inserting
     an audible <break> between paragraphs (blank-line-separated stories) so a
     multi-story segment doesn't sound like one continuous run-on."""
@@ -153,5 +183,5 @@ def to_ssml(text: str) -> str:
     if not paragraphs:
         return "<speak></speak>"
     fragments = [_paragraph_fragment(p) for p in paragraphs]
-    break_tag = f'<break time="{PARAGRAPH_BREAK_MS}ms"/>'
+    break_tag = f'<break time="{paragraph_break_ms}ms"/>'
     return f"<speak>{break_tag.join(fragments)}</speak>"

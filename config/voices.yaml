@@ -17,36 +17,28 @@ tier2:
     # text generated fine. Switched to J, the last unused en-US letter.
     voice_name: "en-US-Neural2-J"
     language_code: "en-US"
-    voice_display_name: "New Jersey Politics"
+    voice_display_name: "Local News"
   markets:
     voice_name: "en-US-Neural2-H"
     language_code: "en-US"
     voice_display_name: "Markets"
-  soccer_world_cup:
-    voice_name: "en-US-Neural2-D"
-    language_code: "en-US"
-    voice_display_name: "Soccer / World Cup"
   tech_ai:
     voice_name: "en-US-Neural2-F"
     language_code: "en-US"
     voice_display_name: "Tech & AI"
-  nfl:
+  womens_news:
+    # All nine en-US Neural2 letters are taken, so this reuses the Tier 1
+    # briefing voice (C). It sits between Tech & AI (F) and Philly Sports (A),
+    # so it differs from both neighbors.
+    voice_name: "en-US-Neural2-C"
+    language_code: "en-US"
+    voice_display_name: "Women's News"
+  philly_sports:
     voice_name: "en-US-Neural2-A"
     language_code: "en-US"
-    voice_display_name: "NFL"
-  nwsl:
-    voice_name: "en-US-Neural2-E"
-    language_code: "en-US"
-    voice_display_name: "NWSL"
-  wnba:
-    voice_name: "en-US-Neural2-G"
-    language_code: "en-US"
-    voice_display_name: "WNBA"
+    voice_display_name: "Philly Sports and the NFL"
   womens_sports:
-    # All nine en-US Neural2 letters are taken, so this reuses the Soccer / World
-    # Cup voice. Not adjacent to it in the episode, and it differs from the
-    # WNBA voice right before it.
-    voice_name: "en-US-Neural2-D"
+    voice_name: "en-US-Neural2-E"
     language_code: "en-US"
     voice_display_name: "Women's Sports"
 
