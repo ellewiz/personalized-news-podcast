@@ -85,15 +85,29 @@ def _fetch_open_meteo(lat: float, lon: float) -> dict:
     }
 
 
-def fetch_forecast(lat: float, lon: float, log=print) -> dict:
+class WeatherUnavailable(Exception):
+    """Both sources failed. nws_error is the last NWS error, for the alert."""
+
+    def __init__(self, nws_error: Exception, fallback_error: Exception):
+        self.nws_error = nws_error
+        super().__init__(f"NWS: {nws_error}; Open-Meteo: {fallback_error}")
+
+
+def fetch_forecast(lat: float, lon: float, log=print) -> tuple[dict, Exception | None]:
     """Today's daytime forecast for a lat/lon: NWS first (with retries), then
-    Open-Meteo if NWS is still failing. Raises only if both fail."""
+    Open-Meteo if NWS is still failing. Returns (forecast, last NWS error or
+    None if NWS worked). Raises WeatherUnavailable only if both fail."""
+    nws_error = None
     for attempt in range(1, NWS_ATTEMPTS + 1):
         try:
-            return _fetch_nws(lat, lon)
+            return _fetch_nws(lat, lon), None
         except Exception as exc:
+            nws_error = exc
             log(f"  NWS forecast attempt {attempt}/{NWS_ATTEMPTS} failed ({exc})")
             if attempt < NWS_ATTEMPTS:
                 time.sleep(NWS_RETRY_WAIT_SECONDS)
     log("  falling back to Open-Meteo")
-    return _fetch_open_meteo(lat, lon)
+    try:
+        return _fetch_open_meteo(lat, lon), nws_error
+    except Exception as exc:
+        raise WeatherUnavailable(nws_error, exc) from exc

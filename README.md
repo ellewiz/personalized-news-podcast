@@ -59,7 +59,9 @@ the NFC East, then the NFC, then the league, then whichever other Philly
 teams are in season or in the news) and one combined **Women's Sports**
 segment (NWSL, WNBA, and everything else). **Weather** closes the episode;
 if the National Weather Service fails after three tries it falls back to
-Open-Meteo. Men's soccer was dropped on 2026-12-20 at the listener's request.
+Open-Meteo. Either problem is appended to `state/weather-issues.log` and, if
+`NTFY_TOPIC` is set, pushed to the phone (low priority for the fallback,
+high if there's no weather at all). Men's soccer was dropped on 2026-12-20 at the listener's request.
 
 - Each category pulls from its own feed(s) (see [`feeds.yaml`](./feeds.yaml))
 - Depth scales with how much actually happened — a quiet window for a

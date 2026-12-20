@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo
 
 from dateutil import parser as dateparser
 
-from . import config, dedupe, fetch, rss_feed, script, state as state_module, storage, tts, weather, web_player
+from . import alerts, config, dedupe, fetch, rss_feed, script, state as state_module, storage, tts, weather, web_player
 from .models import ScriptSegment
 
 # The actual listening context (Skillman, NJ) — used to ground scripts in real
@@ -311,7 +311,17 @@ def run() -> Path:
 
     _log("Fetching weather forecast (National Weather Service, Open-Meteo fallback, no API key)...")
     try:
-        forecast = weather.fetch_forecast(config.WEATHER_LAT, config.WEATHER_LON, log=_log)
+        forecast, nws_error = weather.fetch_forecast(
+            config.WEATHER_LAT, config.WEATHER_LON, log=_log
+        )
+        if nws_error is not None:
+            alerts.record_weather_issue(
+                now_local,
+                "weather used backup source",
+                f"National Weather Service failed {weather.NWS_ATTEMPTS} times "
+                f"({nws_error}); today's forecast came from Open-Meteo.",
+                priority="low",
+            )
         weather_voice = voices["weather"]
         segments.append(
             script.build_weather_segment(
@@ -322,8 +332,15 @@ def run() -> Path:
             )
         )
     except Exception as exc:
-        # Weather is a nice-to-have closer, not worth failing the whole episode over.
+        # Weather is a nice-to-have closer, not worth failing the whole episode over,
+        # but it's the segment the listener relies on, so say so loudly.
         _log(f"  weather segment skipped ({exc})")
+        alerts.record_weather_issue(
+            now_local,
+            "no weather in today's episode",
+            f"Weather segment was skipped: {exc}. Check the forecast before leaving.",
+            priority="high",
+        )
 
     # Use the NY-local calendar day, not the UTC one, so the episode's date label
     # always matches the actual broadcast day it aired on.
