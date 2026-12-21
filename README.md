@@ -657,7 +657,7 @@ dict, same mechanism as the earlier `"A.J."` fix — spells out the letters
 without the periods that were causing the pause.
 
 **A 10-paragraph Tech & AI segment silently lost its last two stories.**
-`tts._fit_ssml()` trims text to fit under Google's 5000-byte SSML request
+`tts._fit_ssml()` (replaced on 2026-12-21 by `_chunk_ssml()`, which splits a long segment across several TTS requests and joins the audio instead of dropping paragraphs) trims text to fit under Google's 5000-byte SSML request
 limit (see "Google TTS request-size limit" above), but did so by slicing
 raw bytes at a fixed 500-byte step and re-snapping to the nearest earlier
 sentence boundary — imprecise, occasionally overshot and cut an extra
