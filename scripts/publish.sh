@@ -19,6 +19,32 @@ notify_failure() {
 }
 trap 'rc=$?; [ "$rc" -ne 0 ] && notify_failure; exit "$rc"' EXIT
 
+# Ask Overcast to crawl the feed now instead of on its own schedule (minutes to
+# 24 hours, by popularity): https://overcast.fm/podcasterinfo
+# GitHub Pages takes a minute or so to deploy after a push, so wait until the
+# live feed matches the local one; pinging sooner would get the old feed crawled.
+# Best effort: the episode is already published by now, so problems are logged
+# but never trip the failure alert.
+FEED_URL="https://ellewiz.github.io/personalized-news-podcast/feed.xml"
+ping_overcast() {
+  local tries="${PING_WAIT_TRIES:-40}" delay="${PING_WAIT_DELAY:-15}" i=1 code
+  until curl -fsS -m 20 "$FEED_URL" 2>/dev/null | cmp -s - docs/feed.xml; do
+    if [ "$i" -ge "$tries" ]; then
+      echo "Overcast ping skipped: new feed not live after $tries checks." >&2
+      return 0
+    fi
+    i=$((i + 1))
+    sleep "$delay"
+  done
+  code=$(curl -sS -m 20 -o /dev/null -w '%{http_code}' -G \
+    --data-urlencode "urlprefix=$FEED_URL" https://overcast.fm/ping) || true
+  case "$code" in
+    2??) echo "Pinged Overcast (HTTP $code)." ;;
+    *) echo "Overcast ping failed (HTTP ${code:-none})." >&2 ;;
+  esac
+  return 0
+}
+
 # Load .env first so NTFY_TOPIC is available to the failure trap even if the
 # git pull below fails.
 set -a
@@ -74,3 +100,5 @@ git commit -m "Publish episode $(date -u +%Y-%m-%d)"
 # or someone else's push) may have landed on the remote while this ran.
 git pull --no-rebase --no-edit origin main
 git push origin main
+
+ping_overcast || true
